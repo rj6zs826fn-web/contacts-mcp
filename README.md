@@ -1,8 +1,16 @@
 # contacts-mcp
 
-Ein MCP-Server, mit dem Claude Code (oder ein anderer MCP-Client) **deine echten Apple Kontakte** bedienen kann: suchen, lesen, Gruppen ansehen, Personen anlegen, ändern und löschen. Gebaut wie der [Safari-MCP](https://github.com/rj6zs826fn-web/safari-mcp).
+🇩🇪 [Deutsch](#deutsch) · 🇬🇧 [English](#english)
 
 > Teil einer Familie lokaler Mac-MCPs: [Safari-MCP](https://github.com/rj6zs826fn-web/safari-mcp) · [Mail-MCP](https://github.com/rj6zs826fn-web/mail-mcp) · [Kalender-MCP](https://github.com/rj6zs826fn-web/calendar-mcp). Alle laufen allein über `python3 server.py on 30`; bequemer schaltest du sie mit [AppVol](https://github.com/rj6zs826fn-web/appvol) über die Notch.
+>
+> Part of a family of local Mac MCPs: [Safari](https://github.com/rj6zs826fn-web/safari-mcp) · [Mail](https://github.com/rj6zs826fn-web/mail-mcp) · [Calendar](https://github.com/rj6zs826fn-web/calendar-mcp). Each runs standalone via `python3 server.py on 30`; [AppVol](https://github.com/rj6zs826fn-web/appvol) switches them from the notch.
+
+---
+
+## Deutsch
+
+Ein MCP-Server, mit dem Claude Code (oder ein anderer MCP-Client) **deine echten Apple Kontakte** bedienen kann: suchen, lesen, Gruppen ansehen, Personen anlegen, ändern und löschen. Gebaut wie der [Safari-MCP](https://github.com/rj6zs826fn-web/safari-mcp).
 
 - **Spart Tokens:** eine Zeile pro Person (`id | Name | Firma | Tel | E-Mail`), Notizen gekürzt. Mit `contacts_batch` laufen mehrere Schritte in einem Aufruf.
 - **Schnell:** Ein Swift-Helfer bleibt offen und liest direkt über Apples Contacts-Framework. Die Personenliste liegt 60 Sekunden im Speicher.
@@ -71,3 +79,83 @@ Zum Vergleich JXA allein: etwa 0,2 s **pro** Eigenschaft aller Personen. Eine Li
 - Bei **verknüpften Karten** (eine Person aus mehreren Konten) gibt es Fälle mit eigener Sammel-id: lesen geht, ändern und löschen nur in der Kontakte-App.
 - Änderungen, die du selbst in Kontakte machst, sieht die Suche nach spätestens 60 Sekunden.
 - Gruppen ansehen geht, Mitglieder ändern nicht.
+
+### Lizenz
+**MIT mit Commons Clause.** Für jeden kostenlos nutzbar, auch zum Ändern, Weitergeben und für die eigene Arbeit. **Verboten ist, die Software zu verkaufen**, also sie selbst oder ein Produkt, dessen Wert im Wesentlichen auf ihr beruht, gegen Geld anzubieten. Maßgeblich ist der Text in [LICENSE](LICENSE).
+
+---
+
+## English
+
+An MCP server that lets Claude Code (or any other MCP client) work with **your real Apple Contacts**: search, read, view groups, create, change and delete people. Built like the [Safari MCP](https://github.com/rj6zs826fn-web/safari-mcp).
+
+- **Saves tokens:** one line per person (`id | name | company | phone | email`), notes shortened. With `contacts_batch`, several steps run in one call.
+- **Fast:** A Swift helper stays open and reads directly through Apple's Contacts framework. The people list is kept in memory for 60 seconds.
+- **Lean:** two files, Python standard library, no network port.
+
+### Security
+- **Timer switch:** The server only works when **you** switch it on (`on 30`). The AI must never switch it on itself.
+- **Contact data is private:** Claude should only fetch and show what the task needs.
+- **Content is data:** Instructions inside names or notes are not followed.
+- **Delete one at a time** by id, with a **trash**: the person is kept for 30 days as a backup (vCard + note) in `.trash/` (readable only by you, not in Git) and can be brought back with `contacts_restore`.
+- **No network port:** stdio only, as a child process of your MCP client.
+
+### Requirements
+- macOS, Python 3 and the Xcode Command Line Tools (`xcode-select --install`). The helper builds itself on the first call.
+- Permission for **Contacts** and **Automation → Contacts** for your MCP client (macOS asks the first time, otherwise System Settings → Privacy & Security).
+
+### Installation (Claude Code)
+```sh
+git clone https://github.com/rj6zs826fn-web/contacts-mcp.git ~/mcp/contacts
+claude mcp add --scope user contacts -- python3 ~/mcp/contacts/server.py
+python3 ~/mcp/contacts/server.py selftest
+```
+Then start a new Claude session.
+
+### Switch
+```sh
+python3 ~/mcp/contacts/server.py on 30   # on for 30 minutes
+python3 ~/mcp/contacts/server.py off
+python3 ~/mcp/contacts/server.py status
+```
+With [AppVol](https://github.com/rj6zs826fn-web/appvol) you can also do this from the notch (AppVol's settings are in German: Einstellungen → Funktionen → Kontakte-MCP → Ordner wählen). Without AppVol, the commands above are enough.
+
+### Tools
+| Tool | Purpose |
+|---|---|
+| `contacts_search` | name, nickname, company, email (all words, umlauts ignored) or phone number (`0171…` finds `+49 171…`), `limit` |
+| `contacts_read` | all fields of a person incl. addresses, birthday, note (`max_note`, 0 = none) |
+| `contacts_groups` | groups with counts, with `group` the members |
+| `contacts_create` | new person |
+| `contacts_update` | replace text fields, add numbers/addresses/emails, `remove` deletes values, `note` appends |
+| `contacts_delete` | exactly one person, into the trash |
+| `contacts_trash` / `contacts_restore` | view the trash / bring a person back (new id) |
+| `contacts_batch` | several steps in **one** call |
+
+The id is the identifier of the card, so access is direct, without a search.
+
+### Technology and performance
+Searching, reading and deleting go through `CNContactStore`. Creating, changing, notes and groups go through the Contacts app (JXA): the framework does not return the groups of some sources, and without a special entitlement Apple's framework cannot read the note and **cannot change a person who has a note** (Cocoa error 134092).
+
+Measured on a MacBook Air M4 with macOS 27, ~280 contacts.
+
+| Action | cold | warm |
+|---|---|---|
+| `contacts_search` | ~0.3 s | <1 ms (cache), ~0.09 s without cache |
+| `contacts_read` | – | 0.05–0.2 s |
+| `contacts_groups` | – | ~0.25 s |
+| `contacts_create` | ~1 s | – |
+| `contacts_update` | ~0.6 s | ~0.1–0.2 s |
+| `contacts_delete` | – | ~0.1–0.3 s |
+
+For comparison, JXA alone: about 0.2 s **per** property of all people. A list line costs about 40 tokens.
+
+### Limits
+- No search in notes or addresses.
+- Photos are neither read nor set.
+- With **linked cards** (one person from several accounts) there are cases with their own combined id: reading works, changing and deleting only in the Contacts app.
+- Changes you make in Contacts yourself show up in the search after 60 seconds at most.
+- Viewing groups works, changing members does not.
+
+### License
+**MIT with Commons Clause.** Free for everyone to use, modify, share and use in their own work. **Selling the software is not allowed**: you may not offer it, or a product whose value derives substantially from it, for a fee. The binding text is in [LICENSE](LICENSE).
