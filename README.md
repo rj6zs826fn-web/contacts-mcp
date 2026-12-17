@@ -2,6 +2,8 @@
 
 Ein MCP-Server, mit dem Claude Code (oder ein anderer MCP-Client) **deine echten Apple Kontakte** bedienen kann: suchen, lesen, Gruppen ansehen, Personen anlegen, ändern und löschen. Gebaut wie der [Safari-MCP](https://github.com/rj6zs826fn-web/safari-mcp).
 
+> Teil einer Familie lokaler Mac-MCPs: [Safari-MCP](https://github.com/rj6zs826fn-web/safari-mcp) · [Mail-MCP](https://github.com/rj6zs826fn-web/mail-mcp) · [Kalender-MCP](https://github.com/rj6zs826fn-web/calendar-mcp). Alle laufen allein über `python3 server.py on 30`; bequemer schaltest du sie mit [AppVol](https://github.com/rj6zs826fn-web/appvol) über die Notch.
+
 - **Spart Tokens:** eine Zeile pro Person (`id | Name | Firma | Tel | E-Mail`), Notizen gekürzt. Mit `contacts_batch` laufen mehrere Schritte in einem Aufruf.
 - **Schnell:** Ein Swift-Helfer bleibt offen und liest direkt über Apples Contacts-Framework. Die Personenliste liegt 60 Sekunden im Speicher.
 - **Schlank:** zwei Dateien, Python-Standardbibliothek, kein Netzwerk-Port.
