@@ -38,10 +38,16 @@ Danach eine neue Claude-Sitzung starten.
 ### Schalter
 ```sh
 python3 ~/mcp/contacts/server.py on 30   # 30 Minuten an
+python3 ~/mcp/contacts/server.py on always   # dauerhaft, solange der Mac entsperrt ist
 python3 ~/mcp/contacts/server.py off
 python3 ~/mcp/contacts/server.py status
 ```
 Mit [AppVol](https://github.com/rj6zs826fn-web/appvol) geht das auch über die Notch (Einstellungen → Funktionen → Kontakte-MCP → Ordner wählen). Ohne AppVol reichen die Befehle oben.
+
+**Dauerhaft-Modus:** `on always` hält den Server an, solange der Mac entsperrt ist. Sobald er gesperrt ist, pausiert der Zugriff („Mac ist gesperrt“), nach dem Entsperren geht es von allein weiter. `off` beendet den Modus (in AppVol der Button „Dauerhaft“). Die KI schaltet nie selbst ein, auch nicht dauerhaft.
+
+### Protokoll
+Jeder Werkzeugaufruf (bei `contacts_batch` jeder Schritt einzeln), jede abgelehnte Anfrage und jedes Schalten landet als JSON-Zeile in `~/Library/Logs/mac-mcp/contacts.log` (Ordner 700, Datei 600): Zeit, Werkzeug, Argumente (Texte auf 300 Zeichen gekürzt), ok/Fehler, Dauer, Länge der Antwort. **Nicht** protokolliert werden Antworttexte und Kontaktdaten, außer was die KI selbst als Argument gesendet hat. Ab 5 MB wird zu `contacts.log.1` rotiert (maximal 2 Dateien). Ansehen: `python3 ~/mcp/contacts/server.py log [n]`.
 
 ### Werkzeuge
 | Werkzeug | Zweck |
@@ -115,10 +121,16 @@ Then start a new Claude session.
 ### Switch
 ```sh
 python3 ~/mcp/contacts/server.py on 30   # on for 30 minutes
+python3 ~/mcp/contacts/server.py on always   # permanent, while the Mac is unlocked
 python3 ~/mcp/contacts/server.py off
 python3 ~/mcp/contacts/server.py status
 ```
 With [AppVol](https://github.com/rj6zs826fn-web/appvol) you can also do this from the notch (AppVol's settings are in German: Einstellungen → Funktionen → Kontakte-MCP → Ordner wählen). Without AppVol, the commands above are enough.
+
+**Permanent mode:** `on always` keeps the server on while the Mac is unlocked. When it is locked, access pauses ("Mac ist gesperrt") and resumes by itself after unlocking. `off` ends the mode (AppVol button "Dauerhaft"). The AI never switches it on itself, not even permanently.
+
+### Audit log
+Every tool call (each step of `contacts_batch` separately), every refused request and every switch is written as one JSON line to `~/Library/Logs/mac-mcp/contacts.log` (folder 700, file 600): time, tool, arguments (strings cut to 300 characters), ok/error, duration, length of the reply. **Not** logged: reply text and contact data, except what the AI itself sent as arguments. Rotates to `contacts.log.1` at 5 MB (at most 2 files). View with `python3 ~/mcp/contacts/server.py log [n]`.
 
 ### Tools
 | Tool | Purpose |
