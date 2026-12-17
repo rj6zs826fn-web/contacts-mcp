@@ -193,15 +193,22 @@ def t_read(a):
 
 
 def t_groups(a):
+    """Ueber die Kontakte-App: das Framework laesst Gruppen mancher Quellen aus."""
     gate()
-    groups = cn("groups")
     want = fold(a.get("group") or "")
+    r = json.loads(osa("var C=Application('Contacts'),G=C.groups,n=G.name(),w=%s;JSON.stringify(n.map(function(x,i){"
+                       "var g=G[i];return [x,g.people.id().length]}).map(function(g,i){"
+                       "if(!w||g[0].toLowerCase()!=w)return g;var p=G[i].people;"
+                       "return g.concat([p.id(),p.name(),p.organization(),p.phones.value(),p.emails.value(),p.nickname()])})) " % json.dumps((a.get("group") or "").lower())))
     if not want:
-        return "\n".join(f"{n} ({c})" for n, c, _ in groups) or "keine Gruppen"
-    hits = [g for g in groups if fold(g[0]) == want]
+        return "\n".join(f"{g[0]} ({g[1]})" for g in r) or "keine Gruppen"
+    hits = [g for g in r if len(g) > 2 and fold(g[0]) == want]
     if not hits:
         raise ToolError(f"Gruppe '{a['group']}' nicht gefunden (ohne group aufrufen listet alle)")
-    rows = {r[0]: r for g in hits for r in cn("members", id=g[2])}
+    rows = {}
+    for g in hits:
+        for i, *rest in zip(*g[2:]):
+            rows[i] = [i, rest[0] or "", rest[1] or "", rest[2] or [], rest[3] or [], rest[4] or ""]
     return listing(sorted(rows.values(), key=lambda r: fold(r[1] or r[2])), limit_of({"limit": 100, **a}))
 
 

@@ -1,5 +1,5 @@
 // Dauerhafter Helfer fuer server.py. Je Zeile eine Anfrage rein, eine Antwort raus:
-//   {"op": "list|get|groups|members|delete|restore", ...}  -> Contacts-Framework (schnell, Contacts-App nicht noetig)
+//   {"op": "list|get|delete|restore", ...}  -> Contacts-Framework (schnell, Contacts-App nicht noetig)
 //   {"s": "<JXA-Quelltext>"}                             -> OSAKit (Notizen und Schreiben: beides geht im Framework ohne Sonderrecht nicht)
 // Antwort: {"ok": true, "r": ...} oder {"ok": false, "e": "<Fehler>"}
 // Bauen (macht server.py automatisch): xcrun swiftc -O helper.swift -o helper
@@ -98,13 +98,6 @@ func contacts(_ op: String, _ q: [String: Any]) throws -> Any {
         let full = try record(id, [])?.identifier ?? id
         guard let c = try? store.unifiedContact(withIdentifier: full, keysToFetch: allKeys) else { throw missing }
         return ["id": full, "lines": details(c)]
-    case "groups":
-        return try store.groups(matching: nil).map { g -> [Any] in
-            let m = try store.unifiedContacts(matching: CNContact.predicateForContactsInGroup(withIdentifier: g.identifier), keysToFetch: [])
-            return [g.name, m.count, g.identifier]
-        }
-    case "members":
-        return try store.unifiedContacts(matching: CNContact.predicateForContactsInGroup(withIdentifier: id), keysToFetch: listKeys).map(row)
     case "delete":
         // Sicherungskopie (vCard) geht mit zurueck; server.py legt sie vor dem Loeschen im Papierkorb ab
         guard let old = try record(id, listKeys + [CNContactVCardSerialization.descriptorForRequiredKeys()]) else { throw missing }

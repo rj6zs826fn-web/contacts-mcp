@@ -1,6 +1,6 @@
 # contacts-mcp
 
-Ein MCP-Server, mit dem Claude Code (oder ein anderer MCP-Client) **deine echten Apple Kontakte** bedienen kann: suchen, lesen, Gruppen ansehen, Personen anlegen, ändern und löschen. Gebaut wie der [Safari-MCP](../safari/README.md).
+Ein MCP-Server, mit dem Claude Code (oder ein anderer MCP-Client) **deine echten Apple Kontakte** bedienen kann: suchen, lesen, Gruppen ansehen, Personen anlegen, ändern und löschen. Gebaut wie der [Safari-MCP](https://github.com/rj6zs826fn-web/safari-mcp).
 
 - **Spart Tokens:** eine Zeile pro Person (`id | Name | Firma | Tel | E-Mail`), Notizen gekürzt. Mit `contacts_batch` laufen mehrere Schritte in einem Aufruf.
 - **Schnell:** Ein Swift-Helfer bleibt offen und liest direkt über Apples Contacts-Framework. Die Personenliste liegt 60 Sekunden im Speicher.
@@ -19,7 +19,8 @@ Ein MCP-Server, mit dem Claude Code (oder ein anderer MCP-Client) **deine echten
 
 ### Installation (Claude Code)
 ```sh
-claude mcp add --scope user contacts -- /Library/Frameworks/Python.framework/Versions/3.14/bin/python3 ~/mcp/contacts/server.py
+git clone https://github.com/rj6zs826fn-web/contacts-mcp.git ~/mcp/contacts
+claude mcp add --scope user contacts -- python3 ~/mcp/contacts/server.py
 python3 ~/mcp/contacts/server.py selftest
 ```
 Danach eine neue Claude-Sitzung starten.
@@ -30,6 +31,7 @@ python3 ~/mcp/contacts/server.py on 30   # 30 Minuten an
 python3 ~/mcp/contacts/server.py off
 python3 ~/mcp/contacts/server.py status
 ```
+Mit [AppVol](https://github.com/rj6zs826fn-web/appvol) geht das auch über die Notch (Einstellungen → Funktionen → Kontakte-MCP → Ordner wählen). Ohne AppVol reichen die Befehle oben.
 
 ### Werkzeuge
 | Werkzeug | Zweck |
@@ -46,7 +48,7 @@ python3 ~/mcp/contacts/server.py status
 Die id ist die Kennung der Karte, damit geht der Zugriff direkt ohne Suche.
 
 ### Technik und Leistung
-Lesen und Löschen laufen über `CNContactStore`. Anlegen, Ändern und Notizen laufen über die Kontakte-App (JXA), weil Apples Framework ohne Sonderrecht die Notiz nicht liest und eine Person **mit Notiz nicht ändern kann** (Cocoa-Fehler 134092).
+Suchen, Lesen und Löschen laufen über `CNContactStore`. Anlegen, Ändern, Notizen und Gruppen laufen über die Kontakte-App (JXA): Das Framework liefert Gruppen mancher Quellen nicht, außerdem Apples Framework ohne Sonderrecht die Notiz nicht liest und eine Person **mit Notiz nicht ändern kann** (Cocoa-Fehler 134092).
 
 Gemessen auf einem MacBook Air M4 mit macOS 27, ~280 Kontakte.
 
@@ -54,7 +56,7 @@ Gemessen auf einem MacBook Air M4 mit macOS 27, ~280 Kontakte.
 |---|---|---|
 | `contacts_search` | ~0,3 s | <1 ms (Cache), ~0,09 s ohne Cache |
 | `contacts_read` | – | 0,05–0,2 s |
-| `contacts_groups` | – | ~0,02 s |
+| `contacts_groups` | – | ~0,25 s |
 | `contacts_create` | ~1 s | – |
 | `contacts_update` | ~0,6 s | ~0,1–0,2 s |
 | `contacts_delete` | – | ~0,1–0,3 s |
