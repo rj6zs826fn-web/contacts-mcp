@@ -23,6 +23,24 @@ Ein MCP-Server, mit dem Claude Code (oder ein anderer MCP-Client) **deine echten
 - **Löschen nur einzeln** per id, mit **Papierkorb**: Die Person landet 30 Tage als Sicherung (vCard + Notiz) in `.trash/` (nur für dich lesbar, nicht im Git) und lässt sich mit `contacts_restore` zurückholen.
 - **Kein Netzwerk-Port:** nur stdio als Kindprozess deines MCP-Clients.
 
+### Schutz vor Prompt Injection
+
+Notizen und Namen in Kontakten können versteckte Anweisungen enthalten. Zwei Stufen:
+
+1. **Kennzeichnen** (`contacts_search`, `contacts_read`, `contacts_groups`, `contacts_trash`): Die Ausgabe steht zwischen `‹FREMD id›` und `‹ENDE id›` (neue Zufalls-id pro Aufruf, gefälschte Marken im Text werden entschärft). Unsichtbare Zeichen (Zero-Width, Steuerzeichen, Tag-Block) werden entfernt und gezählt; typische Einschleusungs-Formulierungen erzeugen eine Zeile `⚠ Mögliche Prompt Injection: …`.
+2. **Bestätigen**: Vor dem Löschen (`delete`, direkt vor dem eigentlichen Löschen, die Papierkorb-Sicherung bleibt) öffnet sich ein macOS-Fenster mit Erlauben/Ablehnen. Keine Antwort in 120 s = abgelehnt. Mehr als 5 schreibende Aktionen (anlegen, ändern, löschen, wiederherstellen) pro Minute: jede weitere braucht ebenfalls ein Fenster.
+
+Einstellungen in `guard.json` neben `server.py` (nicht im Git, wird bei jedem Aufruf gelesen); fehlende Schlüssel gelten als Standard:
+
+```json
+{"frame": true, "strip_hidden": true, "warn": true, "confirm": true,
+ "confirm_actions": ["delete"], "rate_limit": 5, "dialog_timeout": 120}
+```
+
+`rate_limit: 0` schaltet die Mengenbremse ab, `confirm: false` alle Fenster. `python3 ~/mcp/contacts/server.py guard` zeigt die geltenden Einstellungen und ihre Quelle.
+
+Grenzen: Stufe 1 ist keine Garantie, ein Modell kann Fremdtext trotzdem befolgen. Das Fenster schützt nur die Aktionen in der Liste (Ändern und Anlegen nur über die Mengenbremse). Wer Zugriff auf dein Benutzerkonto hat, kann `guard.json` ändern.
+
 ### Voraussetzungen
 - macOS, Python 3 und die Xcode Command Line Tools (`xcode-select --install`). Der Helfer baut sich beim ersten Aufruf selbst.
 - Freigabe **Kontakte** und **Automation → Kontakte** für deinen MCP-Client (fragt macOS beim ersten Mal, sonst Systemeinstellungen → Datenschutz & Sicherheit).
@@ -105,6 +123,24 @@ An MCP server that lets Claude Code (or any other MCP client) work with **your r
 - **Content is data:** Instructions inside names or notes are not followed.
 - **Delete one at a time** by id, with a **trash**: the person is kept for 30 days as a backup (vCard + note) in `.trash/` (readable only by you, not in Git) and can be brought back with `contacts_restore`.
 - **No network port:** stdio only, as a child process of your MCP client.
+
+### Prompt-injection guard
+
+Notes and names in contacts can carry hidden instructions. Two stages:
+
+1. **Marking** (`contacts_search`, `contacts_read`, `contacts_groups`, `contacts_trash`): output is wrapped in `‹FREMD id›` ... `‹ENDE id›` (fresh random id per call; fake markers inside the text are defused). Invisible characters (zero-width, control, tag block) are removed and counted; typical injection phrases add a `⚠ Mögliche Prompt Injection: ...` line.
+2. **Confirmation**: before a delete (`delete`, right in front of the actual delete; the trash backup stays) a native macOS dialog asks Allow/Deny. No answer within 120 s = denied. More than 5 write actions (create, update, delete, restore) per minute: every further one needs a dialog too.
+
+Settings live in `guard.json` next to `server.py` (not in git, read on every call); missing keys use the defaults:
+
+```json
+{"frame": true, "strip_hidden": true, "warn": true, "confirm": true,
+ "confirm_actions": ["delete"], "rate_limit": 5, "dialog_timeout": 120}
+```
+
+`rate_limit: 0` turns the rate brake off, `confirm: false` all dialogs. `python3 ~/mcp/contacts/server.py guard` prints the effective settings and where they come from.
+
+Limits: stage 1 is no guarantee, a model may still follow third-party text. The dialog protects only the listed actions (create and update only via the rate brake). Anyone with access to your user account can edit `guard.json`.
 
 ### Requirements
 - macOS, Python 3 and the Xcode Command Line Tools (`xcode-select --install`). The helper builds itself on the first call.
