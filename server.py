@@ -626,8 +626,9 @@ if __name__ == "__main__":
         for l in lines:
             e = json.loads(l)
             what = e.get("tool") or e.get("mode", "")
-            st = "ok" if e.get("ok") else e.get("err") or "FEHLER" if e["ev"] == "call" else e["ev"]
+            st = ("ok" if e.get("ok") else "FEHLER") if e["ev"] == "call" else e["ev"]
             extra = f" {e['ms']}ms {json.dumps(e['args'], ensure_ascii=False)}" if e["ev"] == "call" else ""
+            extra += f" {e.get('err') or e.get('reason') or ''}".rstrip()
             print(f"{e['ts'][11:]} {what} {st}{extra}")
     elif cmd == "selftest":
         selftest()
