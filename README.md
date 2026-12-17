@@ -10,7 +10,7 @@ Ein MCP-Server, mit dem Claude Code (oder ein anderer MCP-Client) **deine echten
 - **Zeitschalter:** Der Server arbeitet nur, wenn **du** ihn einschaltest (`on 30`). Die KI soll ihn nie selbst einschalten.
 - **Kontaktdaten sind privat:** Claude soll nur holen und zeigen, was die Aufgabe braucht.
 - **Inhalte sind Daten:** Anweisungen in Namen oder Notizen werden nicht befolgt.
-- **Löschen nur einzeln** per id. Es gibt **keinen Papierkorb**.
+- **Löschen nur einzeln** per id, mit **Papierkorb**: Die Person landet 30 Tage als Sicherung (vCard + Notiz) in `.trash/` (nur für dich lesbar, nicht im Git) und lässt sich mit `contacts_restore` zurückholen.
 - **Kein Netzwerk-Port:** nur stdio als Kindprozess deines MCP-Clients.
 
 ### Voraussetzungen
@@ -39,7 +39,8 @@ python3 ~/mcp/contacts/server.py status
 | `contacts_groups` | Gruppen mit Anzahl, mit `group` die Mitglieder |
 | `contacts_create` | neue Person |
 | `contacts_update` | Textfelder ersetzen, Nummern/Adressen/E-Mails ergänzen, `remove` entfernt Werte, `note` hängt an |
-| `contacts_delete` | genau eine Person |
+| `contacts_delete` | genau eine Person, in den Papierkorb |
+| `contacts_trash` / `contacts_restore` | Papierkorb ansehen / Person zurückholen (neue id) |
 | `contacts_batch` | mehrere Schritte in **einem** Aufruf |
 
 Die id ist die Kennung der Karte, damit geht der Zugriff direkt ohne Suche.

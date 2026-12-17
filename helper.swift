@@ -1,5 +1,5 @@
 // Dauerhafter Helfer fuer server.py. Je Zeile eine Anfrage rein, eine Antwort raus:
-//   {"op": "list|get|groups|members|delete", ...}  -> Contacts-Framework (schnell, Contacts-App nicht noetig)
+//   {"op": "list|get|groups|members|delete|restore", ...}  -> Contacts-Framework (schnell, Contacts-App nicht noetig)
 //   {"s": "<JXA-Quelltext>"}                             -> OSAKit (Notizen und Schreiben: beides geht im Framework ohne Sonderrecht nicht)
 // Antwort: {"ok": true, "r": ...} oder {"ok": false, "e": "<Fehler>"}
 // Bauen (macht server.py automatisch): xcrun swiftc -O helper.swift -o helper
@@ -106,11 +106,21 @@ func contacts(_ op: String, _ q: [String: Any]) throws -> Any {
     case "members":
         return try store.unifiedContacts(matching: CNContact.predicateForContactsInGroup(withIdentifier: id), keysToFetch: listKeys).map(row)
     case "delete":
-        guard let old = try record(id, listKeys) else { throw missing }
+        // Sicherungskopie (vCard) geht mit zurueck; server.py legt sie vor dem Loeschen im Papierkorb ab
+        guard let old = try record(id, listKeys + [CNContactVCardSerialization.descriptorForRequiredKeys()]) else { throw missing }
+        let card = String(data: try CNContactVCardSerialization.data(with: [old]), encoding: .utf8) ?? ""
+        if q["dry"] as? Bool == true { return ["row": row(old), "vcard": card] }
         let req = CNSaveRequest()
         req.delete(old.mutableCopy() as! CNMutableContact)
         try store.execute(req)
-        return row(old)
+        return ["row": row(old), "vcard": card]
+    case "restore":
+        guard let data = (q["vcard"] as? String)?.data(using: .utf8), let c = try CNContactVCardSerialization.contacts(with: data).first
+        else { throw Fail("vCard unlesbar") }
+        let req = CNSaveRequest()
+        req.add(c.mutableCopy() as! CNMutableContact, toContainerWithIdentifier: nil)
+        try store.execute(req)
+        return c.identifier
     default:
         throw Fail("unbekannte Anfrage")
     }

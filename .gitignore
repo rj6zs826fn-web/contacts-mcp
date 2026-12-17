@@ -2,3 +2,4 @@
 helper
 __pycache__/
 .DS_Store
+.trash/
