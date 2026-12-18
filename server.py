@@ -11,6 +11,7 @@ import ctypes, ctypes.util, datetime, json, os, re, secrets, select, subprocess,
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+START_MTIME, RESTART = Path(__file__).stat().st_mtime, False  # Selbst-Neustart, wenn server.py neuer ist als der laufende Prozess
 FLAG = HERE / ".enabled_until"
 TRASH = HERE / ".trash"  # geloeschte Personen als JSON (vCard + Notiz), privat (chmod 700/600)
 KEEP_DAYS = 30
@@ -614,7 +615,14 @@ def handle(msg):
     elif m == "tools/list":
         r = {"tools": [{"name": n, "description": d, "inputSchema": s} for n, (_, d, s) in TOOLS.items()]}
     elif m == "tools/call":
+        global RESTART
         p = msg.get("params", {})
+        try:
+            RESTART = RESTART or Path(__file__).stat().st_mtime != START_MTIME
+        except OSError:
+            pass
+        if RESTART:
+            return {"jsonrpc": "2.0", "id": mid, "result": {"content": [{"type": "text", "text": "Fehler: Der Kontakte-MCP wurde aktualisiert und startet neu. Bitte denselben Aufruf einfach wiederholen."}], "isError": True}}
         fn = TOOLS.get(p.get("name"), (None,))[0]
         try:
             if not fn:
@@ -639,9 +647,18 @@ def serve():
         if resp:
             sys.stdout.write(json.dumps(resp) + "\n")
             sys.stdout.flush()
+        if RESTART:
+            sys.exit(0)  # Client startet den Server mit dem neuen Code neu
 
 
 def selftest():
+    global START_MTIME, RESTART
+    real_mt, START_MTIME = START_MTIME, 0
+    try:
+        r = handle({"jsonrpc": "2.0", "id": 11, "method": "tools/call", "params": {"name": "contacts_search", "arguments": {}}})
+        assert r["result"]["isError"] and "aktualisiert" in r["result"]["content"][0]["text"] and RESTART
+    finally:
+        START_MTIME, RESTART = real_mt, False
     row = ["AB:ABPerson", "Erika Müller", "Muster|AG", ["+49 171 2345678"], ["erika@muster.de"], "Eri"]
     assert matches(row, "muller erika") and matches(row, "MUSTER") and matches(row, "eri") and not matches(row, "max")
     assert matches(row, "0171 234") and matches(row, "+49171") and matches(row, "0049 171") and not matches(row, "0172")
